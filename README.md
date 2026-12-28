@@ -6,6 +6,12 @@ SaaS multi-tenant de gestão para barbearias: agendamento online, fila em tempo 
 
 Este repositório é o **frontend** do produto (antigo `styleflow-frontend`): painel admin, app do cliente e site.
 
+## Contexto e contribuição
+
+Projeto independente iniciado em janeiro de 2026, em operação comercial com um cliente. Minha atuação envolve definição da arquitetura e das tecnologias, direcionamento do desenvolvimento assistido por IA, diagnóstico de erros e manutenção da aplicação.
+
+O código público representa o frontend; o backend comercial permanece privado. As informações de arquitetura e testes abaixo descrevem o produto completo.
+
 ## Sobre o projeto
 
 O MeuCorteJá reúne a operação de uma barbearia em uma única plataforma. Cada barbearia recebe um painel administrativo e um link próprio, onde os clientes agendam horários ou entram na fila pelo celular, sem instalar aplicativo.
@@ -58,6 +64,13 @@ Site / Painel admin / App do cliente (Next.js na Vercel)
 - Sessão administrativa em cookie HttpOnly e acesso de suporte com escopo restrito e auditoria
 - Varredura de segredos no repositório com Gitleaks
 
-## Deploy
+## Qualidade e deploy
 
 Cada push na branch principal do backend passa por checagem de tipos e mais de 400 testes automatizados no GitHub Actions e dispara a atualização na VPS, que reconstrói a imagem Docker e aplica as migrações do banco. O frontend é publicado automaticamente na Vercel.
+
+## Outros projetos e contato
+
+- [Perfil GitHub](https://github.com/NavarroGt22)
+- [Agenda e prontuário para psicólogos](https://github.com/NavarroGt22/psicologia-portfolio)
+- [CEBE-Portal — projeto acadêmico em equipe, contribuição no chat em tempo real](https://github.com/gustavojgalvao/CEBE-Portal)
+- [LinkedIn](https://www.linkedin.com/in/rafael-oliveira-navarro-de-andrade-822b23367)
