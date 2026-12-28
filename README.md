@@ -58,6 +58,16 @@ Site / Painel admin / App do cliente (Next.js na Vercel)
 - Sessão administrativa em cookie HttpOnly e acesso de suporte com escopo restrito e auditoria
 - Varredura de segredos no repositório com Gitleaks
 
+## Documentação operacional
+
+- [Cadastro, teste grátis e cobrança PIX](docs/BILLING-ONBOARDING-RUNBOOK.md): fluxo de
+  cadastro público, contrato dos endpoints de cobrança, bloqueios, checkout PIX e
+  troubleshooting do frontend.
+- [Acesso de suporte no frontend SaaS](docs/SUPPORT-ACCESS-IMPLEMENTATION.md): sessão
+  temporária, proxy, escopo de operações e verificação local.
+- [Master com CRM incorporado](docs/MASTER-CRM-IMPLEMENTATION.md): arquitetura, finanças da
+  plataforma, migrations e gates de publicação.
+
 ## Deploy
 
 Cada push na branch principal do backend passa por checagem de tipos e mais de 400 testes automatizados no GitHub Actions e dispara a atualização na VPS, que reconstrói a imagem Docker e aplica as migrações do banco. O frontend é publicado automaticamente na Vercel.
