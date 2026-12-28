@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 export function sectionClass(lightMode: boolean) {
   return lightMode
@@ -91,7 +91,9 @@ export function AdminButton({
   disabled,
   type = 'button',
   className = '',
+  style,
 }: {
+  style?: CSSProperties
   children: ReactNode
   onClick?: () => void
   variant?: 'brand' | 'ghost' | 'danger' | 'success' | 'warning' | 'soft'
@@ -115,7 +117,7 @@ export function AdminButton({
               : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
 
   return (
-    <button type={type} onClick={onClick} disabled={disabled} className={`${base} ${styles} ${className}`}>
+    <button type={type} onClick={onClick} disabled={disabled} className={`${base} ${styles} ${className}`} style={style}>
       {children}
     </button>
   )

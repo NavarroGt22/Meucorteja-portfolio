@@ -30,7 +30,7 @@ import {
 import { useConfirm } from '../ui/useConfirm'
 import type { AdminTabProps, Professional } from '@/lib/admin/types'
 import { createProfessional, deleteProfessional, fetchSalonStaff, updateProfessional } from '@/lib/admin/api'
-import { getSessionUser } from '@/lib/auth'
+import { getAdminSessionUser } from '@/lib/support/client'
 
 const ACCENT = 'var(--brand, #d5a85c)'
 const PREP_OPTIONS = [0, 5, 10, 15, 20, 25, 30, 60] as const
@@ -64,7 +64,7 @@ function initials(name?: string) {
 
 export default function AdminTeamTab({ salonId, lightMode = false, ownerUserId }: AdminTabProps) {
   const { confirm, confirmDialog } = useConfirm(lightMode)
-  const sessionUser = getSessionUser()
+  const sessionUser = getAdminSessionUser()
   const resolvedOwnerId = ownerUserId ?? sessionUser?.id
 
   const [team, setTeam] = useState<Professional[]>([])

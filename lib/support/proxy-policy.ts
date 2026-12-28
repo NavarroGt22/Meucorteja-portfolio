@@ -43,7 +43,7 @@ for (const prefix of ['products', 'client-groups', 'coupons']) {
 add('POST', ['products', ':id', 'restock']); add('POST', ['products', 'sell'])
 add('GET', ['loyalty', 'rewards', 'salon', ':salon']); add('POST', ['loyalty', 'rewards']); add('PUT DELETE', ['loyalty', 'rewards', ':id']); add('POST', ['loyalty', 'earns', ':id', 'redeem'])
 add('POST', ['queue', 'session']); add('GET', ['queue', ':id']);
-for (const action of ['start', 'complete', 'reorder', 'walkin']) add('POST', ['queue', ':id', action])
+for (const action of ['start', 'complete', 'reorder', 'walkin', 'close', 'reopen', 'pause', 'resume']) add('POST', ['queue', ':id', action])
 add('POST', ['queue', 'entries', ':id', 'skip'])
 // Public queue is addressed by slug, and checked against the current session by the API.
 add('GET', ['queue', 'public', ':id'])

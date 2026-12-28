@@ -29,6 +29,7 @@ import {
 import { PRODUCT_NAME, PRODUCT_NAME_UPPER } from '@/lib/brand'
 import { useTenantFavicon } from '@/lib/client/useTenant'
 import { apiUrl } from '@/lib/config'
+import type { SupportContext } from '@/lib/support/contract'
 import {
   clearSession,
   getSessionToken,
@@ -104,9 +105,11 @@ export default function AdminDashboard({
   ownerName,
   salonId,
   primaryColor,
-}: AdminDashboardProps) {
+  support,
+}: AdminDashboardProps & { support?: { context: SupportContext; ending: boolean; onEnd: () => void } }) {
   const router = useRouter()
-  const sessionUser = getSessionUser()
+  const isSupport = Boolean(support)
+  const sessionUser = support ? support.context.user : getSessionUser()
   const salonFromSession = sessionUser ? resolveSalonForSlug(sessionUser, salonSlug) : null
 
   // Sem dado do salão, cai na marca do produto — nunca no nome de outra barbearia.
@@ -184,6 +187,7 @@ export default function AdminDashboard({
 
   // Atualiza plano da sessão (Super Admin pode ter mudado BASIC → PRO sem novo login)
   useEffect(() => {
+    if (isSupport) return
     let cancelled = false
     async function refreshPlan() {
       const token = getSessionToken()
@@ -218,7 +222,7 @@ export default function AdminDashboard({
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [isSupport])
 
   const handleNavigateTab = (
     tab: AdminTab,
@@ -276,11 +280,11 @@ export default function AdminDashboard({
       }
     }
 
-    resolveSalon()
+    if (!isSupport) void resolveSalon()
     return () => {
       cancelled = true
     }
-  }, [salonSlug, primaryColor, resolvedSalonId])
+  }, [salonSlug, primaryColor, resolvedSalonId, isSupport])
 
   useEffect(() => {
     // Override local na branch de design: /admin/leleco?agendaLayout=menu2
@@ -345,6 +349,10 @@ export default function AdminDashboard({
   }, [mobileNavOpen])
 
   const handleLogout = () => {
+    if (support) {
+      support.onEnd()
+      return
+    }
     clearSession()
     router.push('/login')
   }
@@ -391,6 +399,7 @@ export default function AdminDashboard({
               <button
                 type="button"
                 onClick={handleLogout}
+                disabled={support?.ending}
                 className="shrink-0 uppercase tracking-wide text-rose-400 transition-colors hover:text-rose-300"
               >
                 Sair
@@ -415,17 +424,19 @@ export default function AdminDashboard({
           </section>
 
           <div className="mb-6 flex flex-wrap items-center justify-center gap-2">
-            <button
-              type="button"
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-[10px] font-bold uppercase tracking-wide transition ${
-                lightMode
-                  ? 'border-slate-300 text-slate-600 hover:bg-slate-50'
-                  : 'border-slate-600 text-slate-300 hover:bg-slate-800/80'
-              }`}
-            >
-              <Plus className="size-3.5" />
-              Adicionar unidade
-            </button>
+            {!isSupport && (
+              <button
+                type="button"
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-[10px] font-bold uppercase tracking-wide transition ${
+                  lightMode
+                    ? 'border-slate-300 text-slate-600 hover:bg-slate-50'
+                    : 'border-slate-600 text-slate-300 hover:bg-slate-800/80'
+                }`}
+              >
+                <Plus className="size-3.5" />
+                Adicionar unidade
+              </button>
+            )}
             {canOpenMyLink ? (
               <button
                 type="button"
@@ -473,15 +484,17 @@ export default function AdminDashboard({
             >
               {lightMode ? <Moon className="size-4" /> : <Sun className="size-4" />}
             </button>
-            <button
-              type="button"
-              aria-label="Alterar senha"
-              className={`grid size-9 place-items-center rounded-full transition ${
-                lightMode ? 'bg-slate-200 text-slate-700' : 'bg-[#1d2a3e] text-slate-300 hover:bg-[#142035]'
-              }`}
-            >
-              <Lock className="size-4" />
-            </button>
+            {!isSupport && (
+              <button
+                type="button"
+                aria-label="Alterar senha"
+                className={`grid size-9 place-items-center rounded-full transition ${
+                  lightMode ? 'bg-slate-200 text-slate-700' : 'bg-[#1d2a3e] text-slate-300 hover:bg-[#142035]'
+                }`}
+              >
+                <Lock className="size-4" />
+              </button>
+            )}
           </div>
 
           <div className="mb-4 text-center">

@@ -1,7 +1,7 @@
 'use client'
 
 import { FormEvent, useEffect, useMemo, useState } from 'react'
-import { Ticket, Trash2, Users } from 'lucide-react'
+import { Gift, Pencil, Ticket, Trash2, Users } from 'lucide-react'
 import { authFetch } from '@/lib/api'
 import {
   AdminButton,

@@ -18,7 +18,7 @@ import {
   updateAppointmentStatus,
 } from '@/lib/admin/api'
 import { resolveClientLink } from '@/lib/admin/platform-urls'
-import { getSessionUser } from '@/lib/auth'
+import { getAdminSessionUser } from '@/lib/support/client'
 
 type WalkInPayment = 'PIX' | 'CREDIT_CARD' | 'DEBIT_CARD' | 'CASH'
 
@@ -377,7 +377,7 @@ export default function AdminAgendaTab({ salonId, lightMode = false }: AdminTabP
   const [collectSubmitting, setCollectSubmitting] = useState(false)
   const collectIdempotencyRef = useRef<string | null>(null)
   const { confirm, confirmDialog } = useConfirm(lightMode)
-  const sessionUser = getSessionUser()
+  const sessionUser = getAdminSessionUser()
   /** Dono/admin/atendimento: visão do salão (escolhe barbeiro no avulso / bloqueio). */
   const isSalonOperator =
     sessionUser?.role === 'OWNER' ||

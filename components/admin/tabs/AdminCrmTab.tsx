@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { BriefcaseBusiness, FileText, Megaphone, MessageCircle, Send, Webhook } from 'lucide-react'
-import { getSessionUser } from '@/lib/auth'
+import { getAdminSessionUser } from '@/lib/support/client'
 import type { AdminTabProps } from '@/lib/admin/types'
 import AdminMarketingTab from './AdminMarketingTab'
 import AdminMessageTemplatesPanel from './AdminMessageTemplatesPanel'
@@ -13,7 +13,7 @@ type CrmSubTab = 'modelos' | 'marketing' | 'disparos' | 'webhook' | 'meu-whatsap
 
 export default function AdminCrmTab(props: AdminTabProps & { salonSlug?: string }) {
   const lightMode = props.lightMode
-  const sessionUser = getSessionUser()
+  const sessionUser = getAdminSessionUser()
   const isOwner = sessionUser?.role === 'OWNER' || sessionUser?.role === 'SUPER_ADMIN'
   const canOpenMyWhatsApp =
     isOwner ||

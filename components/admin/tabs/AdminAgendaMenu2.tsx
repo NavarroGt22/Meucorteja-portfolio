@@ -22,7 +22,7 @@ import {
   fetchServices,
   updateAppointmentStatus,
 } from '@/lib/admin/api'
-import { getSessionUser } from '@/lib/auth'
+import { getAdminSessionUser } from '@/lib/support/client'
 
 type WalkInPayment = 'PIX' | 'CREDIT_CARD' | 'DEBIT_CARD' | 'CASH'
 
@@ -193,7 +193,7 @@ export default function AdminAgendaMenu2({ salonId, lightMode = false }: AdminTa
     endTime: '',
   })
   const { confirm, confirmDialog } = useConfirm(lightMode)
-  const sessionUser = getSessionUser()
+  const sessionUser = getAdminSessionUser()
   const isSalonOperator =
     sessionUser?.role === 'OWNER' ||
     sessionUser?.role === 'SUPER_ADMIN' ||

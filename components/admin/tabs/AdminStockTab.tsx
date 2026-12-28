@@ -30,7 +30,7 @@ import {
   softDeleteProduct,
   updateProduct,
 } from '@/lib/admin/api'
-import { getSessionUser } from '@/lib/auth'
+import { getAdminSessionUser } from '@/lib/support/client'
 
 const ACCENT = 'var(--brand, #d5a85c)'
 const STOCK_OK = '#10b981'
@@ -78,7 +78,7 @@ function initials(name: string) {
 
 export default function AdminStockTab({ salonId, lightMode = false }: AdminTabProps) {
   const { confirm, confirmDialog } = useConfirm(lightMode)
-  const sessionRole = getSessionUser()?.role
+  const sessionRole = getAdminSessionUser()?.role
   const canManage = sessionRole === 'OWNER' || sessionRole === 'SUPER_ADMIN'
 
   const [subTab, setSubTab] = useState<StockSubTab>('produtos')

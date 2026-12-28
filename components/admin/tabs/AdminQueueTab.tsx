@@ -37,7 +37,7 @@ import {
   updateSalon,
 } from '@/lib/admin/api'
 import { isEffectiveQueueMode } from '@/lib/admin/attendance-mode'
-import { getSessionUser } from '@/lib/auth'
+import { getAdminSessionUser } from '@/lib/support/client'
 
 /** Data civil da fila em America/Sao_Paulo. toISOString() vira o dia seguinte depois das 21h. */
 function localToday() {
@@ -174,7 +174,7 @@ export default function AdminQueueTab({
   onOpenMyLink,
 }: AdminTabProps) {
   const { confirm, confirmDialog } = useConfirm(lightMode)
-  const sessionUser = getSessionUser()
+  const sessionUser = getAdminSessionUser()
   const isReceptionist = sessionUser?.role === 'RECEPTIONIST'
   const isOwner = sessionUser?.role === 'OWNER' || sessionUser?.role === 'SUPER_ADMIN'
   const [salon, setSalon] = useState<{

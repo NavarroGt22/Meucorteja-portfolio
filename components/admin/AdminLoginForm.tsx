@@ -41,10 +41,10 @@ async function parseLoginResponse(response: Response) {
     )
   }
 
-  return response.json() as Promise<{ error?: string; token?: string; refreshToken?: string; user?: unknown }>
+  return response.json() as Promise<{ error?: string; token?: string; refreshToken?: string; user?: unknown; platformManagementRequired?: boolean }>
 }
 
-export default function AdminLoginForm() {
+export default function AdminLoginForm({ managementEnabled = false }: { managementEnabled?: boolean }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [email, setEmail] = useState('')
@@ -216,7 +216,28 @@ export default function AdminLoginForm() {
 
     setLoading(true)
 
+    const masterPath = searchParams.get('next') ?? ''
+    const enterMaster = async () => {
+      const response = await fetch('/api/platform/session', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-platform-csrf': '1' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify({ email, password }),
+      })
+      const session = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(session.error || 'Não foi possível entrar no Master.')
+      clearSession()
+      clearLoginLockout(email)
+      // Hard nav: garante que o layout Master valide a sessão do zero.
+      window.location.replace(/^\/platform\/super(?:\/|$)/.test(masterPath) ? masterPath : '/platform/super')
+    }
+
     try {
+      if (managementEnabled && /^\/platform\/super(?:\/|$)/.test(masterPath)) {
+        await enterMaster()
+        return
+      }
       const response = await fetch(apiUrl('/auth/login'), {
         method: 'POST',
         // X-Custom-Host: o backend amarra o login ao endereço do painel.
@@ -266,6 +287,13 @@ export default function AdminLoginForm() {
         throw new Error(data.error || 'Não foi possível entrar.')
       }
 
+      if (data.platformManagementRequired) {
+        if (!managementEnabled) {
+          throw new Error('A gestão do Master não está habilitada neste painel.')
+        }
+        await enterMaster()
+        return
+      }
       if (!data.token || !data.refreshToken || !data.user) {
         throw new Error('Resposta de login inválida.')
       }
@@ -281,27 +309,17 @@ export default function AdminLoginForm() {
       }
 
       clearLoginLockout(email)
+      if (managementEnabled && user.role === 'SUPER_ADMIN') {
+        await enterMaster()
+        return
+      }
       setSession(data.token, data.refreshToken, user as Parameters<typeof setSession>[2])
 
       const next = searchParams.get('next')
 
       if (user.role === 'SUPER_ADMIN') {
-        // Tenta cookie Master (BFF /api/platform/session). Se a API Contabo ainda
-        // não tiver /platform-management/session, o PlatformShell cai no JWT.
-        try {
-          await fetch('/api/platform/session', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', 'x-platform-csrf': '1' },
-            credentials: 'same-origin',
-            cache: 'no-store',
-            body: JSON.stringify({ email, password }),
-          })
-        } catch {
-          /* PlatformShell faz fallback para SUPER_ADMIN no sessionStorage */
-        }
-        const destination = next?.startsWith('/platform/') ? next : '/platform/super'
-        // Hard nav: garante que o layout Master valide a sessão do zero.
-        window.location.assign(destination)
+        // O backend já recusa SUPER_ADMIN fora da plataforma; aqui é só a rota de destino.
+        router.replace(next?.startsWith('/platform/') ? next : '/platform/super')
         return
       }
 
