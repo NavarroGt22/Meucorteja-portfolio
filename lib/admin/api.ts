@@ -543,6 +543,14 @@ export function pauseQueueSession(sessionId: string): Promise<QueueControlState>
   return postQueueControl(sessionId, 'pause')
 }
 
+export async function setQueueOvernightMode(sessionId: string, enabled: boolean): Promise<QueueControlState> {
+  const response = await authFetch(`/queue/${sessionId}/overnight`, {
+    method: 'POST',
+    body: JSON.stringify({ enabled }),
+  })
+  return parseJson(response)
+}
+
 export function resumeQueueSession(sessionId: string): Promise<QueueControlState> {
   return postQueueControl(sessionId, 'resume')
 }

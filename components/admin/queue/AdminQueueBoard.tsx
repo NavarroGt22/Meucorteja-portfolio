@@ -3,6 +3,7 @@
 import {
   ArrowDown,
   ArrowUp,
+  Moon,
   Pause,
   Play,
   Plus,
@@ -32,6 +33,10 @@ type Props = {
   onResume: () => void
   onCloseQueue: () => void
   onReopenQueue: () => void
+  onToggleOvernight: () => void
+  onOpenTodayQueue: () => void
+  /** A sessão exibida começou em um dia anterior. */
+  carriedOver: boolean
   onCallNext: () => void
   onFinishActive: () => void
   onSkip: (entryId: string) => void
@@ -91,6 +96,9 @@ export default function AdminQueueBoard({
   onResume,
   onCloseQueue,
   onReopenQueue,
+  onToggleOvernight,
+  onOpenTodayQueue,
+  carriedOver,
   onCallNext,
   onFinishActive,
   onSkip,
@@ -105,6 +113,8 @@ export default function AdminQueueBoard({
   const muted = lightMode ? 'text-slate-500' : 'text-slate-400'
   const card = lightMode ? 'border-slate-200 bg-white' : 'border-slate-700 bg-slate-900/60'
   const queueOpen = !queueClosed && !queuePaused
+  const overnight = session.overnightMode === true
+  const startedOn = session.date ? session.date.split('-').reverse().slice(0, 2).join('/') : ''
 
   const completedToday = useMemo(
     () =>
@@ -168,6 +178,22 @@ export default function AdminQueueBoard({
             <span className={`size-2 rounded-full ${queueOpen ? 'bg-emerald-500' : 'bg-slate-400'}`} />
             {queueOpen ? 'Fila aberta' : queuePaused ? 'Fila pausada' : 'Fila fechada'}
           </div>
+          <button
+            type="button"
+            disabled={working}
+            aria-pressed={overnight}
+            title="Corujão: mantém a fila depois da meia-noite até você fechar"
+            onClick={onToggleOvernight}
+            className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold ${
+              overnight
+                ? 'border-indigo-500 bg-indigo-600 text-white'
+                : lightMode
+                  ? 'border-slate-300 bg-white text-slate-700'
+                  : 'border-slate-600 text-slate-200'
+            }`}
+          >
+            <Moon className="size-4" /> {overnight ? 'Corujão ativo' : 'Corujão'}
+          </button>
           {queuePaused ? (
             <button
               type="button"
@@ -226,6 +252,34 @@ export default function AdminQueueBoard({
           ) : null}
         </div>
       </div>
+
+      {overnight ? (
+        <div
+          role="status"
+          className={`flex flex-col gap-3 rounded-2xl border p-4 text-sm sm:flex-row sm:items-center sm:justify-between ${
+            lightMode ? 'border-indigo-200 bg-indigo-50 text-indigo-900' : 'border-indigo-500/40 bg-indigo-950/40 text-indigo-100'
+          }`}
+        >
+          <p>
+            <strong>Corujão{carriedOver ? ` iniciado em ${startedOn}` : ''}.</strong>{' '}
+            {!queueClosed
+              ? 'A fila continua depois da meia-noite, sem horário limite de entrada, até você clicar em Fechar.'
+              : waiting.length || activeEntry
+                ? 'Entradas encerradas. Termine de atender quem já está na fila.'
+                : 'Corujão encerrado.'}
+          </p>
+          {carriedOver && queueClosed && !waiting.length && !activeEntry ? (
+            <button
+              type="button"
+              disabled={working}
+              onClick={onOpenTodayQueue}
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 px-3 text-sm font-bold text-white"
+            >
+              Abrir fila de hoje
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* KPIs + em atendimento ao lado do tempo estimado */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -324,7 +378,12 @@ export default function AdminQueueBoard({
             ) : null}
           </div>
         </div>
-        {(openTime || entryCutoffTime || maxWaiting != null) && (
+        {overnight ? (
+          <p className={`mt-3 border-t pt-3 text-[11px] ${muted} ${lightMode ? 'border-slate-100' : 'border-slate-800'}`}>
+            Entrada liberada até fechar a fila
+            {maxWaiting != null ? ` · Limite ${maxWaiting} na espera` : null}
+          </p>
+        ) : (openTime || entryCutoffTime || maxWaiting != null) && (
           <p className={`mt-3 border-t pt-3 text-[11px] ${muted} ${lightMode ? 'border-slate-100' : 'border-slate-800'}`}>
             {openTime ? `Abertura ${openTime}` : null}
             {openTime && (entryCutoffTime || maxWaiting != null) ? ' · ' : null}

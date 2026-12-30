@@ -31,6 +31,7 @@ import {
   reopenQueueSession,
   reorderQueueEntry,
   resumeQueueSession,
+  setQueueOvernightMode,
   skipQueueEntry,
   startNextInQueue,
   updateMyAttendanceMode,
@@ -208,6 +209,7 @@ export default function AdminQueueTab({
   const [walkInName, setWalkInName] = useState('')
   const [walkInPhone, setWalkInPhone] = useState('')
   const [walkInServiceIds, setWalkInServiceIds] = useState<string[]>([])
+  const [walkInError, setWalkInError] = useState('')
   const [checkoutApt, setCheckoutApt] = useState<Appointment | null>(null)
   const [checkoutAction, setCheckoutAction] = useState<'complete' | 'completeAndNext' | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -248,7 +250,8 @@ export default function AdminQueueTab({
           : '',
       )
       setProfessionals(team)
-      setServices(svc.filter((s) => s.active))
+      const activeServices = svc.filter((s) => s.active)
+      setServices(activeServices)
       if (myProfile?.id) setMyProfessionalId(myProfile.id)
       const queuePros = team.filter((pro) => isEffectiveQueueMode(pro, salonData))
       const preferredId =
@@ -260,7 +263,9 @@ export default function AdminQueueTab({
         team[0]?.id ||
         ''
       if (!selectedProf && preferredId) setSelectedProf(preferredId)
-      if (!walkInServiceIds.length && svc[0]) setWalkInServiceIds([svc[0].id])
+      const firstService =
+        activeServices.find((s) => s.standaloneAllowed !== false && !s.isDefaultCutAddon) ?? activeServices[0]
+      if (!walkInServiceIds.length && firstService) setWalkInServiceIds([firstService.id])
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao carregar fila.')
     } finally {
@@ -282,8 +287,9 @@ export default function AdminQueueTab({
       } catch {
         setSession(opened)
       }
-    } catch {
+    } catch (err) {
       setSession(null)
+      setError(err instanceof Error ? err.message : 'Erro ao carregar a fila.')
     }
   }
 
@@ -360,6 +366,7 @@ export default function AdminQueueTab({
         ? {
             ...current,
             isOpen: state.isOpen,
+            overnightMode: state.overnightMode ?? current.overnightMode,
             paused: state.paused,
             pausedAt: state.pausedAt,
             pauseAppointmentId: state.pauseAppointmentId,
@@ -373,6 +380,12 @@ export default function AdminQueueTab({
     if (!session?.id) return
     const fresh = await fetchQueueSession(session.id)
     setSession(fresh)
+  }
+
+  /** No corujão, segue na mesma sessão mesmo depois de atender o último cliente. */
+  async function reloadAfterAction() {
+    if (session?.overnightMode) await refreshOpenSession()
+    else await loadSession(selectedProf)
   }
 
   async function runQueueControl(action: 'close' | 'reopen' | 'pause' | 'resume') {
@@ -413,11 +426,53 @@ export default function AdminQueueTab({
     await runQueueControl('pause')
   }
 
+  const carriedOver = Boolean(session?.date && session.date < localToday())
+
+  async function handleToggleOvernight() {
+    if (!session?.id) return
+    const enabled = !session.overnightMode
+    if (!enabled && carriedOver && (waiting.length || activeEntry)) {
+      setError(
+        'Ainda há clientes neste corujão. Use Fechar para encerrar as entradas e termine de atender quem já está na fila.',
+      )
+      return
+    }
+    const ok = await confirm(
+      enabled
+        ? {
+            title: 'Ativar o corujão?',
+            message:
+              'Esta fila continua funcionando depois da meia-noite, com os mesmos clientes e sem horário limite de entrada, até você clicar em Fechar.',
+            confirmLabel: 'Sim, ativar',
+          }
+        : {
+            title: 'Desativar o corujão?',
+            message: carriedOver
+              ? 'Este corujão será encerrado e a fila de hoje será aberta.'
+              : 'A fila volta ao funcionamento normal e aos horários configurados.',
+            confirmLabel: 'Sim, desativar',
+          },
+    )
+    if (!ok) return
+    setWorking(true)
+    setError('')
+    try {
+      applyControlState(await setQueueOvernightMode(session.id, enabled))
+      if (!enabled && carriedOver) await loadSession(selectedProf)
+      else await refreshOpenSession()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível alterar o corujão.')
+    } finally {
+      setWorking(false)
+    }
+  }
+
   async function handleCloseQueue() {
     const ok = await confirm({
       title: 'Fechar a fila?',
-      message:
-        'As entradas encerram por hoje. Quem já está na fila continua, e você ainda pode chamar o próximo se a fila não estiver pausada.',
+      message: session?.overnightMode
+        ? 'O corujão deixa de aceitar novas entradas. Quem já está na fila continua, e você ainda pode chamar o próximo.'
+        : 'As entradas encerram por hoje. Quem já está na fila continua, e você ainda pode chamar o próximo se a fila não estiver pausada.',
       confirmLabel: 'Sim, fechar',
     })
     if (!ok) return
@@ -437,7 +492,7 @@ export default function AdminQueueTab({
     setWorking(true)
     try {
       await startNextInQueue(session.id)
-      await loadSession(selectedProf)
+      await reloadAfterAction()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao chamar próximo.')
     } finally {
@@ -446,9 +501,17 @@ export default function AdminQueueTab({
   }
 
   async function handleWalkIn() {
-    if (!session?.id || !walkInName.trim() || !walkInServiceIds.length) return
+    if (!session?.id) return
+    if (walkInName.trim().length < 2) {
+      setWalkInError('Informe o nome do cliente.')
+      return
+    }
+    if (!walkInServiceIds.length) {
+      setWalkInError('Escolha pelo menos um serviço.')
+      return
+    }
     if (entriesBlocked) {
-      setError(
+      setWalkInError(
         queuePaused
           ? 'A fila está pausada. Ninguém entra até o bloqueio ser removido.'
           : 'A fila está fechada. Entradas encerradas.',
@@ -457,11 +520,12 @@ export default function AdminQueueTab({
     }
     const phoneDigits = walkInPhone.replace(/\D/g, '')
     if (phoneDigits && (phoneDigits.length < 10 || phoneDigits.length > 13)) {
-      setError('Telefone inválido. Use DDD + número, ou deixe em branco.')
+      setWalkInError('Telefone inválido. Use DDD + número, ou deixe em branco.')
       return
     }
     setWorking(true)
     setError('')
+    setWalkInError('')
     try {
       await addWalkInToQueue(session.id, {
         name: walkInName.trim(),
@@ -472,9 +536,9 @@ export default function AdminQueueTab({
       setWalkInOpen(false)
       setWalkInName('')
       setWalkInPhone('')
-      await loadSession(selectedProf)
+      await reloadAfterAction()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao adicionar na fila.')
+      setWalkInError(err instanceof Error ? err.message : 'Erro ao adicionar na fila.')
     } finally {
       setWorking(false)
     }
@@ -488,7 +552,7 @@ export default function AdminQueueTab({
     if (!ok) return
     try {
       await skipQueueEntry(entryId, 'Cliente Ausente')
-      await loadSession(selectedProf)
+      await reloadAfterAction()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao pular cliente.')
     }
@@ -498,7 +562,7 @@ export default function AdminQueueTab({
     if (!session?.id) return
     try {
       await reorderQueueEntry(session.id, entryId, newPosition, 'Ajuste rápido')
-      await loadSession(selectedProf)
+      await reloadAfterAction()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao reordenar.')
     }
@@ -752,7 +816,13 @@ export default function AdminQueueTab({
               openTime={salon.queueOpenTime || salon.openTime}
               entryCutoffTime={salon.queueEntryCutoffTime}
               maxWaiting={salon.queueMaxWaiting}
-              onAddClient={() => setWalkInOpen(true)}
+              onAddClient={() => {
+                setWalkInError('')
+                setWalkInOpen(true)
+              }}
+              carriedOver={carriedOver}
+              onToggleOvernight={() => void handleToggleOvernight()}
+              onOpenTodayQueue={() => void loadSession(selectedProf)}
               onPause={() => void handlePause()}
               onResume={() => void runQueueControl('resume')}
               onCloseQueue={() => void handleCloseQueue()}
@@ -923,6 +993,11 @@ export default function AdminQueueTab({
                 })}
               </div>
             </div>
+            {walkInError ? (
+              <div role="alert">
+                <AdminError message={walkInError} />
+              </div>
+            ) : null}
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
@@ -963,7 +1038,7 @@ export default function AdminQueueTab({
                 }
               }
             }
-            await loadSession(selectedProf)
+            await reloadAfterAction()
           }}
         />
       ) : null}

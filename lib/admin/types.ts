@@ -462,6 +462,7 @@ export type QueueControlState = {
   message: string
   sessionId: string
   isOpen: boolean
+  overnightMode?: boolean
   paused: boolean
   pausedAt: string | null
   pauseAppointmentId: string | null
@@ -473,6 +474,8 @@ export type QueueSession = {
   status?: string
   date: string
   isOpen?: boolean
+  /** Corujão: a fila continua depois da meia-noite até ser fechada. */
+  overnightMode?: boolean
   paused?: boolean
   pausedAt?: string | null
   pauseAppointmentId?: string | null
